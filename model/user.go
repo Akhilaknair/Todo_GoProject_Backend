@@ -1,7 +1,7 @@
 package model
 
 type User struct {
-	Id    string `json:"userId" db:"user_id"`
+	ID    string `json:"userId" db:"user_id"`
 	Name  string `json:"name" db:"name"`
 	Email string `json:"email" db:"email"`
 	Age   int    `json:"age" db:"age"`

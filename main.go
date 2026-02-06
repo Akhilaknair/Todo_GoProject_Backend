@@ -13,6 +13,7 @@ import (
 )
 
 func main() {
+	//
 	if err := db.CreateAndMigrate("localhost", "5432", "local", "local", "todo", db.SSLModeDisabled); err != nil {
 		log.Fatal(err)
 	}

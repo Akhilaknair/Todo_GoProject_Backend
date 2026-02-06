@@ -12,7 +12,7 @@ func CreateTodo(body model.TodoRequest) error {
 	query := `insert into todos (title, description, deadline,user_id) 
                values (trim($1), trim($2), $3, $4)`
 
-	_, err := db.Todo.Exec(query, body.Title, body.Description, body.Deadline, body.UserID)
+	_, err := db.Todo.Exec(query, body.Title, body.Description, body.Deadline, body.ID)
 	return err
 }
 

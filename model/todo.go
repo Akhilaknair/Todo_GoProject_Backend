@@ -3,7 +3,7 @@ package model
 import "time"
 
 type Todo struct {
-	TodoID      string    `json:"todoId" db:"todo_id"`
+	ID          string    `json:"id" db:"todo_id"`
 	Title       string    `json:"title" db:"title"`
 	Description string    `json:"description" db:"description"`
 	Status      string    `json:"status" db:"status"`
@@ -13,7 +13,7 @@ type Todo struct {
 }
 
 type TodoRequest struct {
-	UserID      string    `json:"user_id"`
+	ID          string    `json:"-"`
 	Title       string    `json:"title" validate:"required"`
 	Description string    `json:"description" validate:"required"`
 	Deadline    time.Time `json:"deadline" validate:"required"`

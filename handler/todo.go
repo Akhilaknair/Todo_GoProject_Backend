@@ -11,26 +11,23 @@ import (
 )
 
 func CreateTodo(w http.ResponseWriter, r *http.Request) {
-	reqCtx, ok := r.Context().Value(middleware.ContextKey).(middleware.RequestContext)
-	if !ok {
-		utils.RespondError(w, http.StatusUnauthorized, nil, "auth context missing")
-		return
-	}
+	userCtx := middleware.UserContext(r)
+	userID := userCtx.UserID
 
-	userID := reqCtx.UserID
 	var body model.TodoRequest
-	body.UserID = userID
+	body.ID = userID
 
 	if err := utils.ParseBody(r.Body, &body); err != nil {
 		utils.RespondError(w, http.StatusBadRequest, err, "failed to parse request body")
 		return
 	}
+
 	if err := utils.ValidateStruct(body); err != nil {
 		utils.RespondError(w, http.StatusBadRequest, err, "input validation failed")
 		return
 	}
 
-	exists, existsErr := dbHelper.IsTodoExists(body.Title, body.UserID)
+	exists, existsErr := dbHelper.IsTodoExists(body.Title, userID)
 	if existsErr != nil {
 		utils.RespondError(w, http.StatusInternalServerError, existsErr, "failed to check todo existence")
 		return
@@ -51,13 +48,8 @@ func CreateTodo(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteAllTodos(w http.ResponseWriter, r *http.Request) {
-	reqCtx, ok := r.Context().Value(middleware.ContextKey).(middleware.RequestContext)
-	if !ok {
-		utils.RespondError(w, http.StatusUnauthorized, nil, "auth context missing")
-		return
-	}
-
-	userID := reqCtx.UserID
+	userCtx := middleware.UserContext(r)
+	userID := userCtx.UserID
 
 	dbErr := dbHelper.DeleteAllTodos(userID)
 	if dbErr != nil {
@@ -71,13 +63,8 @@ func DeleteAllTodos(w http.ResponseWriter, r *http.Request) {
 }
 
 func UpdateTodoStatus(w http.ResponseWriter, r *http.Request) {
-	reqCtx, ok := r.Context().Value(middleware.ContextKey).(middleware.RequestContext)
-	if !ok {
-		utils.RespondError(w, http.StatusUnauthorized, nil, "auth context missing")
-		return
-	}
-
-	userID := reqCtx.UserID
+	userCtx := middleware.UserContext(r)
+	userID := userCtx.UserID
 	todoID := chi.URLParam(r, "id")
 
 	if todoID == "" {
@@ -85,9 +72,7 @@ func UpdateTodoStatus(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	updErr := dbHelper.UpdateTodoStatus(userID, todoID)
-
-	if updErr != nil {
+	if updErr := dbHelper.UpdateTodoStatus(userID, todoID); updErr != nil {
 		utils.RespondError(w, http.StatusInternalServerError, updErr, "todo not found ")
 		return
 	}
@@ -99,13 +84,9 @@ func UpdateTodoStatus(w http.ResponseWriter, r *http.Request) {
 }
 
 func DeleteTodo(w http.ResponseWriter, r *http.Request) {
-	reqCtx, ok := r.Context().Value(middleware.ContextKey).(middleware.RequestContext)
-	if !ok {
-		utils.RespondError(w, http.StatusUnauthorized, nil, "auth context missing")
-		return
-	}
+	userCtx := middleware.UserContext(r)
+	userID := userCtx.UserID
 
-	userID := reqCtx.UserID
 	id := chi.URLParam(r, "id")
 	if id == "" {
 		utils.RespondError(w, http.StatusBadRequest, nil, "missing todo id")
@@ -113,7 +94,7 @@ func DeleteTodo(w http.ResponseWriter, r *http.Request) {
 	}
 
 	if delErr := dbHelper.DeleteTodo(userID, id); delErr != nil {
-		utils.RespondError(w, http.StatusNotFound, delErr, "todo not found")
+		utils.RespondError(w, http.StatusBadRequest, delErr, "todo not found")
 		return
 	}
 
@@ -123,14 +104,8 @@ func DeleteTodo(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetAllTodos(w http.ResponseWriter, r *http.Request) {
-
-	reqCtx, ok := r.Context().Value(middleware.ContextKey).(middleware.RequestContext)
-	if !ok {
-		utils.RespondError(w, http.StatusUnauthorized, nil, "auth context missing")
-		return
-	}
-
-	userID := reqCtx.UserID
+	userCtx := middleware.UserContext(r)
+	userID := userCtx.UserID
 	status := r.URL.Query().Get("status")
 	expiryDate := r.URL.Query().Get("date")
 
@@ -141,7 +116,6 @@ func GetAllTodos(w http.ResponseWriter, r *http.Request) {
 	}
 
 	todos, getErr := dbHelper.GetAllTodos(userID, status, date)
-
 	if getErr != nil {
 		utils.RespondError(w, http.StatusInternalServerError, getErr, "failed to fetch todos")
 		return
@@ -151,18 +125,15 @@ func GetAllTodos(w http.ResponseWriter, r *http.Request) {
 }
 
 func GetTodoById(w http.ResponseWriter, r *http.Request) {
-	reqCtx, ok := r.Context().Value(middleware.ContextKey).(middleware.RequestContext)
-	if !ok {
-		utils.RespondError(w, http.StatusUnauthorized, nil, "auth context missing")
-		return
-	}
+	userCtx := middleware.UserContext(r)
+	userID := userCtx.UserID
 
-	userID := reqCtx.UserID
 	id := chi.URLParam(r, "id")
 	if id == "" {
 		utils.RespondError(w, http.StatusBadRequest, nil, "missing todo id")
 		return
 	}
+
 	todo, err := dbHelper.GetTodoByID(id, userID)
 	if err != nil {
 		utils.RespondError(w, http.StatusNotFound, err, "todo not found")

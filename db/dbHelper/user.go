@@ -4,8 +4,7 @@ import (
 	"Todo/db"
 	"Todo/model"
 	"Todo/utils"
-	"database/sql"
-	"errors"
+	"time"
 )
 
 func CreateUser(name, email, password string, age int) (string, error) {
@@ -19,7 +18,6 @@ func CreateUser(name, email, password string, age int) (string, error) {
 
 // login
 func GetUserID(body model.LoginRequest) (string, error) {
-
 	query := `select user_id,password 
               from users where email=trim($1)
               and archived_at is null `
@@ -43,7 +41,6 @@ func IsUserExists(email string) (bool, error) {
 	var check bool
 	err := db.Todo.Get(&check, query, email)
 	return check, err
-
 }
 
 func CreateSession(userID string) (string, error) {
@@ -56,36 +53,34 @@ func CreateSession(userID string) (string, error) {
 }
 
 func DeleteSession(sessionID string) error {
-
 	query := `update user_session
               set archived_at=now()
               where session_id=$1
               and archived_at is null`
 
 	_, err := db.Todo.Exec(query, sessionID)
-
 	return err
 }
 
-func GetUserIDBySession(sessionID string) (string, error) {
-
-	query := `select user_id 
-              from user_session
-              where session_id=$1
-              and archived_at is null`
-
-	var userId string
-	err := db.Todo.Get(&userId, query, sessionID)
-
-	if err != nil {
-		if errors.Is(err, sql.ErrNoRows) {
-			return "", errors.New("invalid session")
-		}
-		return "", err
-	}
-	return userId, err
-
-}
+//func GetUserIDBySession(sessionID string) (string, error) {
+//
+//	query := `select user_id
+//              from user_session
+//              where session_id=$1
+//              and archived_at is null`
+//
+//	var userId string
+//	err := db.Todo.Get(&userId, query, sessionID)
+//
+//	if err != nil {
+//		if errors.Is(err, sql.ErrNoRows) {
+//			return "", errors.New("invalid session")
+//		}
+//		return "", err
+//	}
+//	return userId, err
+//
+//}
 
 func GetUserById(userID string) (model.User, error) {
 	var user model.User
@@ -96,7 +91,6 @@ func GetUserById(userID string) (model.User, error) {
 
 	err := db.Todo.Get(&user, query, userID)
 	return user, err
-
 }
 
 func DeleteUser(userID string) error {
@@ -107,5 +101,15 @@ func DeleteUser(userID string) error {
 
 	_, delErr := db.Todo.Exec(query, userID)
 	return delErr
+}
 
+func GetArchivedAt(sessionID string) (*time.Time, error) {
+	var archivedAt *time.Time
+
+	SQL := `SELECT archived_at 
+              FROM user_session 
+              WHERE session_id = $1`
+
+	getErr := db.Todo.Get(&archivedAt, SQL, sessionID)
+	return archivedAt, getErr
 }
